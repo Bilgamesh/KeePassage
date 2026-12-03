@@ -7,6 +7,7 @@
   },
   "scripts": {
     "format": "biome check --write",
+    "type": "tsc",
     "build": "tsc && vite build --mode=release",
     "start": "node ./scripts/yode.ts build/index.cjs",
     "dev:prepare": "rimraf build && shx mkdir build && shx touch build/index.cjs",
@@ -17,9 +18,12 @@
     "release": "rimraf release && npm run build && node scripts/release.ts"
   },
   "dependencies": {
+    "@noble/ciphers": "^2.4.0",
+    "@noble/curves": "^2.4.0",
+    "@noble/hashes": "^2.4.0",
     "@scure/base": "^2.0.0",
     "@solid-primitives/i18n": "^2.2.1",
-    "age-encryption": "^0.2.4",
+    "age-encryption": "^0.3.1",
     "asn1js": "^3.0.10",
     "atomically": "^2.1.1",
     "gui": "^0.15.6",

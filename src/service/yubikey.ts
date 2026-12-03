@@ -255,11 +255,13 @@ async function ageEncrypt(
 ) {
   try {
     const encrypter = new Encrypter();
+
     encrypter.addRecipient(
       new YubiKeyRecipient({
         publicKey
       })
     );
+
     const ciphertext = await encrypter.encrypt(message);
     const result = Buffer.from(ciphertext).toString('base64');
     onSuccess({

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { bech32 } from '@scure/base';
+import { base64url } from '@scure/base';
 import {
   type Card,
   CardDisposition,
@@ -31,7 +31,7 @@ import {
 } from '#/data/errors';
 import {
   encodeLength,
-  extractEccPublicKey,
+  extractEccPublicKeyP384,
   extractSignature,
   getNestedTlv,
   parseSimpleTlv,
@@ -44,7 +44,7 @@ import {
 
 const ALGORITHM = {
   TAG: 0x80,
-  VALUE: { P256ECDH: 0x11 }
+  VALUE: { P384ECDH: 0x14 }
 } as const;
 
 const APDU_KEYS = {
@@ -64,7 +64,7 @@ const APDU_KEYS = {
     BY_AID: 0x04,
     BY_FID: 0x00,
     SERIAL: 0x10,
-    P256ECDH: ALGORITHM.VALUE.P256ECDH,
+    P384ECDH: ALGORITHM.VALUE.P384ECDH,
     PUBLIC_KEY: 0x3f
   },
   P2: {
@@ -116,7 +116,7 @@ type StatusWord = keyof typeof STATUS_WORDS | 'UNKNOWN';
 
 const TAG_DYN_AUTH = 0x7c;
 
-const KEY_PREFIX = 'age1yubikey';
+const KEY_PREFIX = 'keepassage384';
 
 const RETIRED_SLOTS = [
   { index: 0, number: 1, objectId: 0x005fc10d, id: 0x82, name: 'R1' },
@@ -240,8 +240,8 @@ class YubiKeyClient {
     if (sw !== STATUS_WORDS.OK) throw new VerifyPinFailedError(sw);
   }
 
-  async p256ecdh(epkBytes: Uint8Array, slot: number) {
-    if (epkBytes.length !== 65) throw new InvalidEpkLengthError();
+  async P384ECDH(epkBytes: Uint8Array, slot: number) {
+    if (epkBytes.length !== 97) throw new InvalidEpkLengthError();
 
     const tlv82 = [0x82, 0x00];
     const len85 = encodeLength(epkBytes.length);
@@ -254,7 +254,7 @@ class YubiKeyClient {
       {
         CLA: APDU_KEYS.CLASS_BYTE.STANDARD_COMMAND,
         INS: APDU_KEYS.INSTRUCTION.GENERAL_AUTHENTICATE,
-        P1: APDU_KEYS.P1.P256ECDH,
+        P1: APDU_KEYS.P1.P384ECDH,
         P2: slot
       },
       tlv7c
@@ -292,16 +292,13 @@ class YubiKeyClient {
       data.push(...resp.slice(0, -2));
     }
 
-    const { xBytes, yBytes } = extractEccPublicKey(data);
+    const { xBytes } = extractEccPublicKeyP384(data);
 
     if (!xBytes) return null;
 
-    const prefix = yBytes[yBytes.length - 1]! % 2 === 0 ? 0x02 : 0x03;
-
-    return bech32.encodeFromBytes(
-      KEY_PREFIX,
-      new Uint8Array([prefix, ...xBytes])
-    );
+    return `${KEY_PREFIX}:${base64url.encode(
+      new Uint8Array([0x02, ...xBytes])
+    )}`;
   }
 
   async authenticateMgmKey(key: Uint8Array<ArrayBuffer> | null) {
@@ -377,7 +374,7 @@ class YubiKeyClient {
   }
 
   async generateKey(slot: number) {
-    const algoTlv = [ALGORITHM.TAG, 0x01, ALGORITHM.VALUE.P256ECDH];
+    const algoTlv = [ALGORITHM.TAG, 0x01, ALGORITHM.VALUE.P384ECDH];
     const pinTlv = [PIN_POLICY.TAG, 0x01, PIN_POLICY.POLICY.ALWAYS];
     const touchTlv = [TOUCH_POLICY.TAG, 0x01, TOUCH_POLICY.POLICY.ALWAYS];
 
@@ -403,9 +400,9 @@ class YubiKeyClient {
     const outer = [0x7c, ...encodeLength(inner.length), ...inner];
     const { sw, resp } = await this.transmit(
       {
-        CLA: 0x00,
-        INS: 0x87,
-        P1: 0x11,
+        CLA: APDU_KEYS.CLASS_BYTE.STANDARD_COMMAND,
+        INS: APDU_KEYS.INSTRUCTION.GENERAL_AUTHENTICATE,
+        P1: APDU_KEYS.P1.P384ECDH,
         P2: slot
       },
       outer

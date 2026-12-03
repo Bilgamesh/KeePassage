@@ -94,7 +94,7 @@ function detectAbi() {
 
   if (
     (
-      process.report?.getReport() as {
+      process.report.getReport() as {
         header: { glibcVersionRuntime: boolean };
       }
     ).header.glibcVersionRuntime

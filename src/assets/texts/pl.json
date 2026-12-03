@@ -66,7 +66,7 @@
   "delete": "Usuń",
   "newEntry": "Nowy wpis",
   "pleasePlugInKey": "Podłącz klucze YubiKey, które chcesz sparować z tą bazą danych i zaznacz pole wyboru \"Sparowany\". Zaleca się dodanie co najmniej dwóch sprzętowych kluczy, tak aby jeden mógł służyć jako zapasowy.",
-  "beforeUsingGenerateKey": "Zanim użyjesz klucza YubiKey z tym programem, musisz wygenerować klucz ECDSA P-256 w aplecie PIV.",
+  "beforeUsingGenerateKey": "Zanim użyjesz klucza YubiKey z tym programem, musisz wygenerować klucz ECDSA P-384 w aplecie PIV.",
   "detectedKeys": "Wykryte klucze",
   "serialNumber": "Numer seryjny",
   "slot": "Slot",

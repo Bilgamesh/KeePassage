@@ -264,7 +264,7 @@ export class SwError extends Error {
 
 export class InvalidEpkLengthError extends Error {
   constructor() {
-    super('Invalid EPK length for P-256 (expected 65 bytes)');
+    super('Invalid EPK length for P-384 (expected 97 bytes)');
     this.name = 'InvalidEpkLengthError';
   }
 }

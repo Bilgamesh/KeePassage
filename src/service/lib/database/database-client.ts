@@ -30,6 +30,7 @@ async function addDatabase(config: {
 
   for (const key of config.keys) {
     const encrypted = await encrypt({ password: indexKey }, key.publicKey);
+
     encryptedIndexKeys.push(encrypted);
   }
 

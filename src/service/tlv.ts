@@ -6,23 +6,26 @@ function encodeLength(len: number): number[] {
   else return [0x82, (len >> 8) & 0xff, len & 0xff];
 }
 
-function extractEccPublicKey(fullData: number[]) {
-  for (let i = 0; i < fullData.length - 36; i++) {
+function extractEccPublicKeyP384(fullData: number[]) {
+  for (let i = 0; i < fullData.length - 52; i++) {
     const tag = fullData[i];
     const len = fullData[i + 1];
     const zeroPad = fullData[i + 2];
     const prefix = fullData[i + 3];
 
-    if (tag === 0x03 && len === 0x42 && zeroPad === 0x00 && prefix === 0x04) {
+    if (tag === 0x03 && len === 0x62 && zeroPad === 0x00 && prefix === 0x04) {
       const keyStart = i + 4;
-      const keyEnd = keyStart + 32;
-      if (keyEnd <= fullData.length) {
+      const keyEnd = keyStart + 48;
+
+      if (keyEnd + 48 <= fullData.length) {
         const xBytes = new Uint8Array(fullData.slice(keyStart, keyEnd));
-        const yBytes = new Uint8Array(fullData.slice(keyEnd, keyEnd + 32));
+        const yBytes = new Uint8Array(fullData.slice(keyEnd, keyEnd + 48));
+
         return { xBytes, yBytes };
       }
     }
   }
+
   return { xBytes: null, yBytes: null };
 }
 
@@ -76,7 +79,7 @@ function getNestedTlv(data: Uint8Array, ...tags: number[]) {
 
 export {
   encodeLength,
-  extractEccPublicKey,
+  extractEccPublicKeyP384,
   extractSignature,
   getNestedTlv,
   parseSimpleTlv,

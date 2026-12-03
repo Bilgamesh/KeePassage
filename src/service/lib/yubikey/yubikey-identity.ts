@@ -1,8 +1,8 @@
-import { chacha20poly1305 } from '@noble/ciphers/chacha';
-import { p256 } from '@noble/curves/nist.js';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha2';
-import { base64nopad, bech32 } from '@scure/base';
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
+import { p384 } from '@noble/curves/nist.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { base64nopad, base64url } from '@scure/base';
 import type { Identity, Stanza } from 'age-encryption';
 import {
   InvalidInnerTlvError,
@@ -13,7 +13,7 @@ import {
 import type { YubiKeyClient } from '#/service/lib/yubikey/yubikey-client';
 
 const ENCRYPTED_FILE_KEY_BYTES = 32;
-const STANZA_TAG = 'piv-p256';
+const STANZA_TAG = 'piv-p384';
 const STANZA_KEY_LABEL = new TextEncoder().encode(STANZA_TAG);
 const NONCE_LENGTH = 12;
 
@@ -59,10 +59,11 @@ class YubiKeyIdentity implements Identity {
 
     await this.yubiKey.verifyPin(this.pin);
 
-    const point = p256.Point.fromHex(epkBytes);
+    const point = p384.Point.fromHex(Buffer.from(epkBytes).toString('hex'));
+
     const uncompressed = point.toBytes(false);
 
-    const resp = await this.yubiKey.p256ecdh(uncompressed, this.slot);
+    const resp = await this.yubiKey.P384ECDH(uncompressed, this.slot);
 
     const sw = (resp[resp.length - 2]! << 8) | resp[resp.length - 1]!;
 
@@ -79,7 +80,7 @@ class YubiKeyIdentity implements Identity {
       throw new InvalidInnerTlvError();
 
     const ephemeralPublic = base64nopad.decode(stanza.args[2]!);
-    const recipientPublic = bech32.decodeToBytes(this.publicKey).bytes;
+    const recipientPublic = base64url.decode(this.publicKey.split(':')[1]!);
     const salt = new Uint8Array(
       ephemeralPublic.length + recipientPublic.length
     );

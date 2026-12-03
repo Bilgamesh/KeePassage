@@ -50,7 +50,7 @@ async function generateSelfSignedCertificate(options: {
     new Uint8Array(rawEcPoint),
     {
       name: 'ECDSA',
-      namedCurve: 'P-256'
+      namedCurve: 'P-384'
     },
     true,
     []
