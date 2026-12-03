@@ -35,13 +35,13 @@ The database encryption key (master key) is encrypted using age recipients gener
 
 ### Per-Password Encryption
 
-Each password is additionally encrypted individually using age public-key encryption.
+KeePassage uses age-compatible encryption with a custom YubiKey PIV recipient implementation based on ECDH over the NIST P-384 curve.
 
-Like [passage](https://github.com/FiloSottile/passage) with [age-plugin-yubikey](https://github.com/str4d/age-plugin-yubikey), KeePassage relies on hardware-backed decryption provided by a YubiKey. The corresponding private key never leaves the device and decryption requires both PIN verification and physical touch confirmation.
+Private keys are generated and stored in the YubiKey PIV Retired Key Management slots (82–95) and never leave the device. Encryption uses ephemeral P-384 key exchange, while decryption is performed directly by the YubiKey through its PIV applet.
 
-This means that even after the database is unlocked and its metadata becomes available, passwords remain protected and must be decrypted individually on demand through the YubiKey.
+The implementation uses HKDF-SHA256 for key derivation and ChaCha20-Poly1305 for encrypting the age file key.
 
-KeePassage uses age identities stored on a YubiKey through the PIV applet. ECDSA P-384 keys are stored in the PIV retired slots.
+Unlike standard age recipients, KeePassage uses a custom recipient and stanza format. Files encrypted with this recipient require KeePassage-compatible identity support for decryption.
 
 ## Security Benefits
 
