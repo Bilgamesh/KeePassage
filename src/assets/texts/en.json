@@ -61,6 +61,8 @@
   "copyPassword": "Copy Password",
   "showQrCode": "Show QR Code",
   "copyUrl": "Copy URL",
+  "exportDb": "Export database",
+  "importDb": "Import database",
   "editEntry": "Edit Entry",
   "deleteEntry": "Delete Entry",
   "delete": "Delete",
@@ -101,6 +103,7 @@
   "youHaveOnlySelected1": "You have only selected 1 hardware key. It is highly recommended to pair at least 2 hardware keys so that one can serve as a backup.",
   "continueWithoutBak": "Continue without backup",
   "keepassageDb": "KeePassage Database",
+  "exportedDb": "Exported database",
   "pleaseConnectCorrectKey": "Please connect the correct YubiKey with one of the following serial numbers",
   "keyNotConnected": "YubiKey Not Connected",
   "pleaseSelectEntryToEdit": "Please select an entry you would like to edit",
@@ -118,6 +121,7 @@
   "select_all": "Select all",
   "error": "Error",
   "entryNotSelected": "Entry Not Selected",
+  "separateConfirmationRequired": "Separate confirmation required per secret",
   "yubikey_status_words": {
     "OK": "Command completed successfully.",
     "BYTES_REMAINING": "More data is available and can be retrieved.",
@@ -145,5 +149,12 @@
     "FUNCTION_NOT_SUPPORTED": "Function is not supported.",
     "CLASS_NOT_SUPPORTED": "Instruction class is not supported.",
     "UNKNOWN": "An unknown error occurred."
+  },
+  "import_errors": {
+    "emptyCsv": "CSV is empty",
+    "csvNoData": "CSV has no data",
+    "duplicatedColumns": "Duplicated columns found",
+    "missingColumns": "Missing required columns",
+    "missingColumnsRow": "Missing columns in row"
   }
 }

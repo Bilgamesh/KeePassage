@@ -1,4 +1,11 @@
-import { Clipboard, FileSaveDialog, MessageBox, type Window } from 'gui';
+import { readFile, writeFile } from 'atomically';
+import {
+  Clipboard,
+  FileOpenDialog,
+  FileSaveDialog,
+  MessageBox,
+  type Window
+} from 'gui';
 import { toString as qrCodeToString } from 'qrcode';
 import type { Accessor } from 'solid-js';
 import { navigator } from '#/app';
@@ -13,7 +20,7 @@ import {
   unlockedDbIndex
 } from '#/data/shared-state';
 import { render } from '#/renderer';
-import type { Entry } from '#/schemas/database-schema';
+import type { DbFile, Entry } from '#/schemas/database-schema';
 import type { YubiKey } from '#/schemas/yubikey-schema';
 import { updateSettings } from '#/service/config';
 import {
@@ -23,7 +30,8 @@ import {
   saveDatabase,
   unlockDatabase
 } from '#/service/lib/database/database-client';
-import { decrypt } from '#/service/yubikey';
+import { decrypt, encrypt } from '#/service/yubikey';
+import { csvToJson, jsonToCsv } from '#/utils/csv';
 import { showError } from '#/utils/message-box';
 import { QRCode } from '#/views/components/qrcode';
 import { requestEntry } from '#/views/pages/entry';
@@ -37,14 +45,10 @@ async function openDatabase(window: Window, path: string) {
   setSelectedDbPath(path);
   const dbFile = await loadDatabase(path);
   const key = await getMatchingKey(dbFile, 1000);
-  if (!key)
-    return showError(
-      window,
-      `${t('pleaseConnectCorrectKey')}:\n${dbFile.s.map((s) => s.serial).join(', ')}`,
-      {
-        title: t('keyNotConnected')
-      }
-    );
+  if (!key) {
+    showInvalidKeyError({ window, dbFile });
+    return;
+  }
 
   const pin = await requestPin(navigator, key.serial);
   if (!pin) {
@@ -136,22 +140,19 @@ async function saveNewDatabase(options: {
   }
 }
 
-async function getPassword(options: { entry: Entry; window: Window }) {
+async function getPassword(options: {
+  entry: Entry;
+  window: Window;
+  pin?: string;
+  touchLabel?: string;
+}) {
   const { entry, window } = options;
   const path = selectedDbPath();
   const dbFile = await loadDatabase(path);
   const key = await getMatchingKey(dbFile, 1000);
-  if (!key) {
-    showError(
-      window,
-      `${t('pleaseConnectCorrectKey')}:\n${dbFile.s.map((s) => s.serial).join(', ')}`,
-      {
-        title: t('keyNotConnected')
-      }
-    );
-    return null;
-  }
-  const pin = await requestPin(navigator, key.serial, entry.title);
+  if (!key) return showInvalidKeyError({ dbFile, window });
+  const pin =
+    options.pin ?? (await requestPin(navigator, key.serial, entry.title));
   if (!pin) {
     navigator.replace({
       from: ['TOUCH', 'PINENTRY'],
@@ -160,7 +161,7 @@ async function getPassword(options: { entry: Entry; window: Window }) {
     return null;
   }
   try {
-    const signal = requestTouch(navigator);
+    const signal = requestTouch(navigator, options.touchLabel);
     const { password } = await decrypt(
       entry.encryptedPayloads[key.index]!,
       pin,
@@ -334,6 +335,131 @@ function triggerClipboardCleanup() {
   }
 }
 
+async function exportDatabase(window: Window) {
+  const { name, secrets } = unlockedDbIndex() ?? { name: null, secrets: null };
+  if (!name) return;
+  const dialog = FileSaveDialog.create();
+  dialog.setFilename(name);
+  dialog.setFilters([
+    {
+      description: t('exportedDb'),
+      extensions: ['csv']
+    }
+  ]);
+
+  type Export = Omit<Entry, 'encryptedPayloads'> & { password: string };
+
+  const exports: Export[] = [];
+
+  const path = selectedDbPath();
+  const dbFile = await loadDatabase(path);
+  const key = await getMatchingKey(dbFile, 1000);
+  if (!key) return showInvalidKeyError({ dbFile, window });
+  const pin = await requestPin(navigator, key.serial, null, t('exportDb'));
+
+  for (const [i, entry] of secrets.entries()) {
+    if (!pin)
+      return navigator.replace({
+        from: ['TOUCH', 'PINENTRY'],
+        to: 'DB_INDEX'
+      });
+
+    const password = await getPassword({
+      window,
+      entry,
+      pin,
+      touchLabel: `${t('separateConfirmationRequired')}\n\n${i + 1}/${secrets.length}`
+    });
+
+    if (password === null)
+      return navigator.replace({
+        from: ['PINENTRY', 'TOUCH'],
+        to: 'DB_INDEX'
+      });
+
+    exports.push({
+      title: entry.title,
+      url: entry.url,
+      username: entry.username,
+      modified: entry.modified,
+      password,
+      tags: entry.tags,
+      notes: entry.notes
+    });
+  }
+
+  if (dialog.runForWindow(window)) {
+    let path = dialog.getResult();
+    if (!path.endsWith('.csv')) path += '.csv';
+
+    const csv = jsonToCsv({ exports });
+    await writeFile(path, csv);
+  }
+
+  navigator.replace({
+    from: ['PINENTRY', 'TOUCH'],
+    to: 'DB_INDEX'
+  });
+}
+
+async function importDatabase(window: Window) {
+  try {
+    const dialog = FileOpenDialog.create();
+    dialog.setFilters([
+      {
+        description: t('exportedDb'),
+        extensions: ['csv']
+      }
+    ]);
+    if (dialog.runForWindow(window)) {
+      const path = dialog.getResult();
+      const csv = await readFile(path, 'utf-8');
+      const { exports } = csvToJson(csv);
+
+      const entries: Entry[] = [];
+
+      for (const data of exports) {
+        const encryptedPayloads: string[] = [];
+        for (const key of unlockedDbIndex()?.keys ?? [])
+          encryptedPayloads.push(
+            await encrypt({ password: data.password }, key.publicKey)
+          );
+        entries.push({
+          encryptedPayloads,
+          modified: data.modified,
+          notes: data.notes,
+          tags: data.tags,
+          title: data.title,
+          url: data.url,
+          username: data.username
+        });
+      }
+      setUnlockedDbIndex((db) => {
+        db?.secrets.push(...entries);
+        return { ...db! };
+      });
+      saveDatabase({
+        db: unlockedDbIndex()!,
+        path: selectedDbPath()
+      });
+    }
+  } catch (err) {
+    if (err instanceof Error)
+      showError(window, err.message, { title: t('error') });
+  }
+}
+
+function showInvalidKeyError(options: { window: Window; dbFile: DbFile }) {
+  showError(
+    options.window,
+    `${t('pleaseConnectCorrectKey')}:\n${options.dbFile.s.map((s) => s.serial).join(', ')}`,
+    {
+      title: t('keyNotConnected')
+    }
+  );
+  return null;
+}
+
 export {
   addNewEntry,
   copyPassword,
@@ -341,7 +467,9 @@ export {
   copyUsername,
   deleteEntry,
   editEntry,
+  exportDatabase,
   getPassword,
+  importDatabase,
   openDatabase,
   refreshDbLock,
   saveNewDatabase,
