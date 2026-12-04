@@ -1,7 +1,7 @@
-import { chacha20poly1305 } from '@noble/ciphers/chacha';
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { p256 } from '@noble/curves/nist.js';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha2';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { base64nopad, bech32 } from '@scure/base';
 import type { Identity, Stanza } from 'age-encryption';
 import {
@@ -59,7 +59,7 @@ class YubiKeyIdentity implements Identity {
 
     await this.yubiKey.verifyPin(this.pin);
 
-    const point = p256.Point.fromHex(epkBytes);
+    const point = p256.Point.fromHex(Buffer.from(epkBytes).toString('hex'));
     const uncompressed = point.toBytes(false);
 
     const resp = await this.yubiKey.p256ecdh(uncompressed, this.slot);

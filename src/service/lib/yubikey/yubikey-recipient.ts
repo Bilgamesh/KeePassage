@@ -1,9 +1,9 @@
-import { chacha20poly1305 } from '@noble/ciphers/chacha';
-import type { WeierstrassPoint } from '@noble/curves/abstract/weierstrass';
+import { chacha20poly1305 } from '@noble/ciphers/chacha.js';
+import type { WeierstrassPoint } from '@noble/curves/abstract/weierstrass.js';
 import { p256 } from '@noble/curves/nist.js';
-import { numberToBytesBE } from '@noble/curves/utils';
-import { hkdf } from '@noble/hashes/hkdf';
-import { sha256 } from '@noble/hashes/sha2';
+import { numberToBytesBE } from '@noble/curves/utils.js';
+import { hkdf } from '@noble/hashes/hkdf.js';
+import { sha256 } from '@noble/hashes/sha2.js';
 import { base64nopad, bech32 } from '@scure/base';
 import { type Recipient, Stanza } from 'age-encryption';
 import {
