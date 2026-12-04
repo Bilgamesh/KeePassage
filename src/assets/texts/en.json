@@ -122,6 +122,7 @@
   "error": "Error",
   "entryNotSelected": "Entry Not Selected",
   "separateConfirmationRequired": "Separate confirmation required per secret",
+  "incompatibleKey": "Incompatible key",
   "yubikey_status_words": {
     "OK": "Command completed successfully.",
     "BYTES_REMAINING": "More data is available and can be retrieved.",

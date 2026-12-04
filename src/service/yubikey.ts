@@ -5,6 +5,7 @@ import {
   AgeEncryptionError,
   YubiKeyDetectionError
 } from '#/data/errors';
+import { t } from '#/data/i18n';
 import { Payload } from '#/schemas/database-schema';
 import type {
   DecryptionError,
@@ -183,7 +184,9 @@ function getSlots() {
           const publicKeys: (string | null)[] = [];
           for (const { objectId } of RETIRED_SLOTS) {
             const publicKey = await client.getPublicKey(objectId);
-            publicKeys.push(publicKey);
+            if (publicKey === '')
+              publicKeys.push(`< ${t('incompatibleKey')} >`);
+            else publicKeys.push(publicKey);
           }
           const slots = RETIRED_SLOTS.map((slot, index) => ({
             ...slot,

@@ -41,6 +41,7 @@ import {
   decryptManagementChallenge3DES,
   generateSelfSignedCertificate
 } from '#/service/x509';
+import { arraysEqual } from '#/utils/array';
 
 const ALGORITHM = {
   TAG: 0x80,
@@ -111,6 +112,11 @@ const STATUS_WORDS = {
   FUNCTION_NOT_SUPPORTED: 0x6a81,
   CLASS_NOT_SUPPORTED: 0x6e00
 } as const;
+
+const NOT_FOUND = [106, 130];
+const EMPTY_CERT = [
+  0x53, 0x07, 0x70, 0x00, 0x71, 0x01, 0x00, 0xfe, 0x00, 0x90, 0x00
+];
 
 type StatusWord = keyof typeof STATUS_WORDS | 'UNKNOWN';
 
@@ -273,6 +279,9 @@ class YubiKeyClient {
       [0x5c, 0x03, (slot >> 16) & 0xff, (slot >> 8) & 0xff, slot & 0xff]
     );
 
+    if (arraysEqual([...resp], NOT_FOUND)) return null;
+    if (arraysEqual([...resp], EMPTY_CERT)) return null;
+
     const data = [...resp.slice(0, -2)];
 
     while (true) {
@@ -294,6 +303,7 @@ class YubiKeyClient {
 
     const { xBytes } = extractEccPublicKeyP384(data);
 
+    if (!xBytes && data.length > 0) return '';
     if (!xBytes) return null;
 
     return `${KEY_PREFIX}:${base64url.encode(

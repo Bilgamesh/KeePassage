@@ -122,6 +122,7 @@
   "error": "Błąd",
   "entryNotSelected": "Nie wybrano wpisu",
   "separateConfirmationRequired": "Wymagane jest osobne potwierdzenie dla każdego sekretu",
+  "incompatibleKey": "Niekompatybilny klucz",
   "yubikey_status_words": {
     "OK": "Polecenie zakończone pomyślnie.",
     "BYTES_REMAINING": "Dostępne są dodatkowe dane do pobrania.",
