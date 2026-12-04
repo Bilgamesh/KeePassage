@@ -61,6 +61,8 @@
   "copyPassword": "Skopiuj hasło",
   "showQrCode": "Pokaż kod QR",
   "copyUrl": "Skopiuj URL",
+  "exportDb": "Eksportuj bazę danych",
+  "importDb": "Importuj bazę danych",
   "editEntry": "Edytuj wpis",
   "deleteEntry": "Usuń wpis",
   "delete": "Usuń",
@@ -101,6 +103,7 @@
   "youHaveOnlySelected1": "Wybrano tylko 1 sprzętowy klucz. Zdecydowanie zaleca się sparowanie co najmniej 2 sprzętowych kluczy, aby jeden mógł służyć jako zapasowy.",
   "continueWithoutBak": "Kontynuuj bez kopii zapasowej",
   "keepassageDb": "Baza danych KeePassage",
+  "exportedDb": "Eksportowana baza danych",
   "pleaseConnectCorrectKey": "Proszę podłączyć właściwy klucz YubiKey z jednym z następujących numerów seryjnych",
   "keyNotConnected": "Klucz YubiKey nie jest podłączony",
   "pleaseSelectEntryToEdit": "Wybierz wpis, który chcesz edytować",
@@ -118,6 +121,7 @@
   "select_all": "Zaznacz wszystko",
   "error": "Błąd",
   "entryNotSelected": "Nie wybrano wpisu",
+  "separateConfirmationRequired": "Wymagane jest osobne potwierdzenie dla każdego sekretu",
   "yubikey_status_words": {
     "OK": "Polecenie zakończone pomyślnie.",
     "BYTES_REMAINING": "Dostępne są dodatkowe dane do pobrania.",
@@ -145,5 +149,12 @@
     "FUNCTION_NOT_SUPPORTED": "Funkcja nie jest obsługiwana.",
     "CLASS_NOT_SUPPORTED": "Klasa polecenia nie jest obsługiwana.",
     "UNKNOWN": "Wystąpił nieznany błąd."
+  },
+  "import_errors": {
+    "emptyCsv": "Plik CSV jest pusty",
+    "csvNoData": "Plik CSV nie ma danych",
+    "duplicatedColumns": "Znaleziono zduplikowane kolumny",
+    "missingColumns": "Brakuje wymaganych kolumn",
+    "missingColumnsRow": "Brakuje kolumn w wierszu"
   }
 }
