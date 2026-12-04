@@ -1,8 +1,12 @@
 import { setTimeout } from 'node:timers/promises';
 import { AttributedText } from 'gui';
-import { onCleanup } from 'solid-js';
+import { createSignal, onCleanup, Show } from 'solid-js';
 import touchIcon from '#/assets/icons/touch.png';
-import { DARK_MODE_FONT_COLOR, TITLE_FONT } from '#/data/constants';
+import {
+  DARK_MODE_FONT_COLOR,
+  PREVIEW_LABEL_FONT,
+  TITLE_FONT
+} from '#/data/constants';
 import { t } from '#/data/i18n';
 import { isDark } from '#/data/shared-state';
 import { Expand } from '#/views/components/expand';
@@ -12,8 +16,12 @@ import type { Navigator } from '#/views/components/router';
 type NavigationIndex = { TOUCH: number };
 
 let controller: AbortController;
+const [label, setLabel] = createSignal('');
 
-function requestTouch<T extends NavigationIndex>(navigator: Navigator<T>) {
+function requestTouch<T extends NavigationIndex>(
+  navigator: Navigator<T>,
+  label?: string
+) {
   if (!controller?.signal.aborted) controller?.abort(); // Abort potential parallel touch request in other window
   const newAbortController = new AbortController();
   const previousPageId = navigator.pageIndex();
@@ -22,14 +30,18 @@ function requestTouch<T extends NavigationIndex>(navigator: Navigator<T>) {
   // We assume that if there was no error within the initial 50ms, PIN must be correct and we prompt the user to tap the key.
   setTimeout(50).then(() => {
     const stillOnSamePage = navigator.isCurrentPage(previousPageId);
-    if (!newAbortController.signal.aborted && stillOnSamePage)
+    if (!newAbortController.signal.aborted && stillOnSamePage) {
+      setLabel(label ?? '');
       navigator.push({
         index: 'TOUCH',
         cleanup: () => {
-          if (!newAbortController.signal.aborted)
+          if (!newAbortController.signal.aborted) {
+            setLabel('');
             newAbortController.abort('Page cleanup');
+          }
         }
       });
+    }
   });
   controller = newAbortController;
   return controller.signal;
@@ -49,6 +61,15 @@ function TouchPage() {
           <container style={{ flex: 1 }}>
             <Expand />
             <container style={{ flexDirection: 'column' }}>
+              <Show when={label()}>
+                <label
+                  attributedText={AttributedText.create(label(), {
+                    align: 'center',
+                    font: PREVIEW_LABEL_FONT
+                  })}
+                  style={{ 'margin-bottom': 50 }}
+                />
+              </Show>
               <label
                 attributedText={AttributedText.create(t('tapToComplete'), {
                   align: 'center',

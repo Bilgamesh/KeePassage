@@ -28,6 +28,8 @@ import {
   copyUsername,
   deleteEntry,
   editEntry,
+  exportDatabase,
+  importDatabase,
   openDatabase,
   showQrCode
 } from '#/service/database';
@@ -272,6 +274,20 @@ function MainMenuBar(props: { window: Window }) {
             ) {
               copyUrl();
             }
+          }
+        },
+        {
+          label: t('exportDb'),
+          onClick: async () => {
+            if (navigator.isCurrentPage('DB_INDEX'))
+              exportDatabase(props.window);
+          }
+        },
+        {
+          label: t('importDb'),
+          onClick: async () => {
+            if (navigator.isCurrentPage('DB_INDEX'))
+              importDatabase(props.window);
           }
         }
       ]
